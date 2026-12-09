@@ -67,11 +67,20 @@ spec:
 {{- . | toYaml | nindent 8 }}
         {{- end }}
         - /etc/redis/redis.conf
+        {{- if .Values.auth.enabled }}
+        # Kubernetes expands $(REDIS_PASSWORD) from the env below, so the password never lands in the pod spec.
+        - --requirepass
+        - $(REDIS_PASSWORD)
+        {{- end }}
         env:
         - name: REDIS_REPLICATION_MODE
           value: master
+        {{- if .Values.auth.enabled }}
+        {{- include "redis-sharded.passwordEnv" . | nindent 8 }}
+        {{- else }}
         - name: ALLOW_EMPTY_PASSWORD
           value: "yes"
+        {{- end }}
         - name: REDIS_PORT
           value: {{ .Values.redisPort | quote }}
         ports:
@@ -93,6 +102,9 @@ spec:
         env:
         - name: REDIS_ALIAS
           value: {{ include "redis-sharded.fullname" . }}
+        {{- if .Values.auth.enabled }}
+        {{- include "redis-sharded.passwordEnv" . | nindent 8 }}
+        {{- end }}
         ports:
         - name: metrics
           containerPort: {{ .Values.prometheus.port }}
