@@ -22,6 +22,21 @@ image:
   tag: 8.10.1
 ```
 
+# Authentication
+
+Redis accepts connections without a password unless `auth.enabled` is set. When it is, Redis starts with `requirepass`, and both Redis and the metrics exporter read the password from an existing Secret in the release namespace. The chart does not create that Secret.
+
+```yaml
+auth:
+  enabled: true
+  existingSecret: my-redis-auth
+  existingSecretPasswordKey: redis-password   # default
+```
+
+Clients then have to send the same password. A client that sends one to a Redis without a password gets an error, and so does a client that sends none to a Redis with one, so roll out the Secret, the Redis change and the client change together and expect cache errors while the pods restart.
+
+`auth.enabled` cannot be combined with `twemproxy.enabled`: the chart does not configure `redis_auth` on the proxy.
+
 # Upgrading
 
 **Chart 0.5.0 moves the default from Redis 6.2 to Redis 8.10.** If your release has `persistence.enabled: true`, read this before upgrading.
