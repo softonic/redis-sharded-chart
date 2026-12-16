@@ -86,6 +86,11 @@ Create the name of the service account to use
 redis:
   listen: 0.0.0.0:{{ .Values.redisPort }}
   redis: true
+{{- if .Values.auth.enabled }}
+  # Placeholder: the twemproxy container swaps it for $REDIS_PASSWORD at start, so the
+  # password never lands in this ConfigMap.
+  redis_auth: "{{ include "redis-sharded.passwordPlaceholder" . }}"
+{{- end }}
 {{- with .Values.twemproxy.config }}
 {{ toYaml . | indent 2 }}
 {{- end }}
@@ -95,18 +100,23 @@ redis:
 
 
 {{/*
-  REDIS_PASSWORD env var read from auth.existingSecret. Used by redis-server and redis_exporter.
+  REDIS_PASSWORD env var read from auth.existingSecret. Used by redis-server, redis_exporter and twemproxy.
 */}}
 {{- define "redis-sharded.passwordEnv" -}}
 {{- if not .Values.auth.existingSecret -}}
 {{- fail "auth.existingSecret is required when auth.enabled is true" -}}
-{{- end -}}
-{{- if .Values.twemproxy.enabled -}}
-{{- fail "auth.enabled is not supported together with twemproxy.enabled" -}}
 {{- end -}}
 - name: REDIS_PASSWORD
   valueFrom:
     secretKeyRef:
       name: {{ .Values.auth.existingSecret }}
       key: {{ .Values.auth.existingSecretPasswordKey }}
+{{- end -}}
+
+
+{{/*
+  Marker that twemproxy's start command replaces with the password in nutcracker.conf.
+*/}}
+{{- define "redis-sharded.passwordPlaceholder" -}}
+__REDIS_SHARDED_PASSWORD__
 {{- end -}}

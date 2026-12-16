@@ -35,7 +35,13 @@ auth:
 
 Clients then have to send the same password. A client that sends one to a Redis without a password gets an error, and so does a client that sends none to a Redis with one, so roll out the Secret, the Redis change and the client change together and expect cache errors while the pods restart.
 
-`auth.enabled` cannot be combined with `twemproxy.enabled`: the chart does not configure `redis_auth` on the proxy.
+## With twemproxy
+
+`auth.enabled` also works with `twemproxy.enabled` (chart 0.7.0 and later). The proxy is then configured with `redis_auth`: it asks clients for the password and uses it to authenticate to every shard. Clients send the same password they would send to a single Redis.
+
+`nutcracker.conf` only accepts the password as a literal, so the ConfigMap holds a placeholder and the twemproxy container writes the real value into a copy on an in-memory `emptyDir` when it starts. The password never lands in the ConfigMap or in the pod spec.
+
+Like Redis and the exporter, twemproxy reads the Secret only at start: after rotating the password, restart the Redis StatefulSet and the twemproxy Deployment.
 
 # Upgrading
 

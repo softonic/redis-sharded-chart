@@ -39,6 +39,28 @@ spec:
           ports:
             - name: redis
               containerPort: {{ .Values.redisPort }}
+          {{- if .Values.auth.enabled }}
+          env:
+          {{- include "redis-sharded.passwordEnv" . | nindent 10 }}
+          volumeMounts:
+          - mountPath: /etc/nutcracker.conf.tpl
+            name: config
+            subPath: nutcracker.conf
+          - mountPath: /run/nutcracker
+            name: runtime-config
+          # redis_auth is a literal in nutcracker.conf: write the password into a copy on an
+          # emptyDir at start, so it never lands in the ConfigMap. Backslashes and double quotes
+          # are escaped because the value sits in a double-quoted YAML string.
+          command:
+          - "sh"
+          - "-c"
+          - |
+            awk -v marker='{{ include "redis-sharded.passwordPlaceholder" . }}' '
+              BEGIN { pw = ENVIRON["REDIS_PASSWORD"]; gsub(/\\/, "\\\\", pw); gsub(/"/, "\\\"", pw) }
+              { i = index($0, marker); if (i) { $0 = substr($0, 1, i - 1) pw substr($0, i + length(marker)) } print }
+            ' /etc/nutcracker.conf.tpl > /run/nutcracker/nutcracker.conf
+            exec nutcracker -c /run/nutcracker/nutcracker.conf -v 1
+          {{- else }}
           volumeMounts:
           - mountPath: /etc/nutcracker.conf
             name: config
@@ -49,12 +71,18 @@ spec:
           - "/etc/nutcracker.conf"
           - "-v"
           - "1"
+          {{- end }}
           resources:
             {{- toYaml .Values.twemproxy.resources | nindent 12 }}
       volumes:
       - name: config
         configMap:
           name: {{ include "redis-sharded.fullname" . }}-twemproxy-config
+      {{- if .Values.auth.enabled }}
+      - name: runtime-config
+        emptyDir:
+          medium: Memory
+      {{- end }}
       {{- with .Values.twemproxy.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
