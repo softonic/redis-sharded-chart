@@ -50,6 +50,8 @@ networkPolicy:
 
 Turn it on together with `auth.enabled`: the exporter holds the password and sends it to any host passed to its `/scrape?target=` endpoint, so any pod that can reach the exporter port can obtain it. A client in another namespace stops connecting once the policy is on, unless its namespace is in `extraNamespaces`; KEDA, for example, reads queue lengths from its own namespace. The exporter port stays Prometheus-only.
 
+`networkPolicy.enabled` cannot be combined with `twemproxy.enabled` either: the policy only selects the Redis pods, so the proxy would stay reachable from every namespace.
+
 # Upgrading
 
 **Chart 0.5.0 moves the default from Redis 6.2 to Redis 8.10.** If your release has `persistence.enabled: true`, read this before upgrading.

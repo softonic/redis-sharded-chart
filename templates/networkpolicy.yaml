@@ -1,4 +1,7 @@
 {{- if .Values.networkPolicy.enabled }}
+{{- if .Values.twemproxy.enabled }}
+{{- fail "networkPolicy.enabled is not supported together with twemproxy.enabled" }}
+{{- end }}
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
