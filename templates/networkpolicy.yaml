@@ -14,6 +14,11 @@ spec:
   ingress:
   - from:
     - podSelector: {}
+    {{- range .Values.networkPolicy.extraNamespaces }}
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: {{ . }}
+    {{- end }}
     ports:
     - port: redis
   {{- if .Values.prometheus.enabled }}

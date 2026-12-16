@@ -86,6 +86,8 @@ networkPolicy:
   enabled: false
   # Namespace of the Prometheus that scrapes the exporter.
   prometheusNamespace: monitoring-v3
+  # Other namespaces whose pods may reach Redis, e.g. the one KEDA runs in for a redis scaler.
+  extraNamespaces: []
 
 args: []
 configmap: |-
