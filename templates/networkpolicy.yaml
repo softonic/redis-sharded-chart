@@ -1,0 +1,36 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- if .Values.twemproxy.enabled }}
+{{- fail "networkPolicy.enabled is not supported together with twemproxy.enabled" }}
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "redis-sharded.fullname" . }}
+  labels:
+    {{- include "redis-sharded.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "redis-sharded.selectorLabels" . | nindent 6 }}
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - podSelector: {}
+    {{- range .Values.networkPolicy.extraNamespaces }}
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: {{ . }}
+    {{- end }}
+    ports:
+    - port: redis
+  {{- if .Values.prometheus.enabled }}
+  # The exporter sends the Redis password to any target passed to /scrape, so only Prometheus may reach it.
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: {{ .Values.networkPolicy.prometheusNamespace }}
+    ports:
+    - port: metrics
+  {{- end }}
+{{- end }}
