@@ -80,6 +80,13 @@ auth:
   existingSecret: ""
   existingSecretPasswordKey: redis-password
 
+# NetworkPolicy for the Redis pods. Off by default.
+# Redis accepts clients from the release namespace only, and the exporter port only Prometheus.
+networkPolicy:
+  enabled: false
+  # Namespace of the Prometheus that scrapes the exporter.
+  prometheusNamespace: monitoring-v3
+
 args: []
 configmap: |-
   # Enable AOF https://redis.io/topics/persistence#append-only-file
